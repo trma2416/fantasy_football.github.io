@@ -38,9 +38,10 @@ We report **MAE** (average absolute error in fantasy points; primary metric), **
 
 | Predictor | Player-games | MAE ↓ | RMSE ↓ | R² ↑ |
 |---|---:|---:|---:|---:|
-| **ESPN projections** | 3,163 | **3.868** | **5.504** | **0.496** |
-| Global XGBoost | 3,163 | 4.376 | 5.947 | 0.412 |
-| Combined position-grouped XGBoost | 3,163 | 4.623 | 6.130 | 0.375 |
+| **ESPN projections** | 3,028 | **4.026** | **5.688** | **0.501** |
+| Global XGBoost | 3,028 | 4.385 | 6.033 | 0.439 |
+| Combined position-grouped XGBoost | 3,028 | 4.640 | 6.250 | 0.397 |
+
 
 
 <img src="static/assets/img/milestone3_model_comparison.png" alt="MAE comparison of ESPN, Global XGBoost, and Clustered XGBoost" style="display: block; width: 85%; margin: 1rem auto;">
