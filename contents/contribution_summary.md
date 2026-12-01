@@ -12,10 +12,10 @@ Started the assignment while all of us were together. We created the repo and an
 
 - Milestone 2:
 We got together to discuss how we were exactly going to extract and clean the data. We also first brainstormed different types of EDAs we could perform. 
-Part 1 & 2: Divided work between Nishant and Tristan; Reviewed by Tushar
-Part 3 & 4: Divided work between Tushar and Tristan; Reviewed by Nishant
-Part 5: We all worked on this together because it was very important.
-Part 6: Tushar and Nishant divided the work; Reviewed by Tristan
+- Part 1 & 2: Divided work between Nishant and Tristan; Reviewed by Tushar
+- Part 3 & 4: Divided work between Tushar and Tristan; Reviewed by Nishant
+- Part 5: We all worked on this together because it was very important.
+- Part 6: Tushar and Nishant divided the work; Reviewed by Tristan
 
 - Milestone 3:
 Model implementation was interesting to all of us, so we experimented with a lot of stuff. We tried different things and, in the end, decided on which ones to report. In the end, we decided on Global XGBoost and clustered XGBoost. Part 1, the modeling plan, was done together. 
