@@ -12,17 +12,17 @@ Started the assignment while all of us were together. We created the repo and an
 
 - Milestone 2:
 We got together to discuss how we were exactly going to extract and clean the data. We also first brainstormed different types of EDAs we could perform. 
-- Part 1 & 2: Divided work between Nishant and Tristan; Reviewed by Tushar
-- Part 3 & 4: Divided work between Tushar and Tristan; Reviewed by Nishant
-- Part 5: We all worked on this together because it was very important.
-- Part 6: Tushar and Nishant divided the work; Reviewed by Tristan
+  - Part 1 & 2: Divided work between Nishant and Tristan; Reviewed by Tushar
+  - Part 3 & 4: Divided work between Tushar and Tristan; Reviewed by Nishant
+  - Part 5: We all worked on this together because it was very important.
+  - Part 6: Tushar and Nishant divided the work; Reviewed by Tristan
 
 - Milestone 3:
 Model implementation was interesting to all of us, so we experimented with a lot of stuff. We tried different things and, in the end, decided on which ones to report. In the end, we decided on Global XGBoost and clustered XGBoost. Part 1, the modeling plan, was done together. 
-Part 3 & 4: Tristan and Tushar divided work; reviewed by Nishant
-Part 5: Nishant and Tristan divided work; reviewed by Tushar
-Part 6: Nishant completed; reviewed by Tushar and Tristan
-Final submissions, like updating the repo and website: Done together on a Zoom call
+  - Part 3 & 4: Tristan and Tushar divided work; reviewed by Nishant
+  - Part 5: Nishant and Tristan divided work; reviewed by Tushar
+  - Part 6: Nishant completed; reviewed by Tushar and Tristan
+  - Final submissions, like updating the repo and website: Done together on a Zoom call
 
 - Milestone 4:
 This was mostly collaborative. We didn’t specifically divide any work. Each of us would jump on and finish a chunk of work. We all had our own opinions on different parts of the PowerPoint.
