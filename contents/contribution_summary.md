@@ -1,5 +1,5 @@
-**Team Contribution Statement**
-Submit a concise contribution statement describing each member’s substantive work across the semester. Contributions should reflect actual work rather than job titles alone. The instructor may use repository history, milestone submissions, and team communication to clarify contributions when necessary.
+##**Team Contribution Statement**
+**Submit a concise contribution statement describing each member’s substantive work across the semester. Contributions should reflect actual work rather than job titles alone. The instructor may use repository history, milestone submissions, and team communication to clarify contributions when necessary.**
 
 
 Below is detailed information on how we divided work. I also want to emphasize that all of us were constantly updating our repo and our website wherever we discovered new information or found any bugs. We communicated properly among ourselves in order to make sure we were ahead of our deadlines.
