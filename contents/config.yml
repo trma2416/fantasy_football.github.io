@@ -37,4 +37,6 @@ sections:
   - id: milestone3_website
     nav: MODELING & EVALUATION
     title: MODELING & EVALUATION
-    
+  - id: contribution_summary
+    nav: Contribution Summary
+    title: Contribution Summary    
