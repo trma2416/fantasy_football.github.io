@@ -7,17 +7,17 @@ API URLs:
 4. Historical fantasy data (actual and projected weekly fantasy points): [2025 Fantasy Player Data](https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/2025/segments/0/leaguedefaults/3?view=kona_player_info)
 5. Game conditions (stadium, roof, surface, weather): nflverse schedules, loaded with the `nflreadpy` Python package (`nfl.load_schedules(seasons=2025)`)
    
-**Date accessed:** 10/12/2026 (nflverse schedules: 10/15/2026). These results will change over time because data is added after new games are played.  
+**Date accessed:** 10/12/2026 (nflverse schedules: 10/15/2026). Results will change over time as new games are added.  
 **License/term:** No formal license. The ESPN endpoints (Sources #1–#4) are public but undocumented, and ESPN's Terms of Use apply. The nflverse schedule data (Source #5) is openly published by the nflverse project.  
-**Geographic and Time coverage:** No relevant geographic criteria. Time covered is the 2025 NFL regular season (weeks 1–18).  
+**Geographic and time coverage:** No geographic criteria. Covers the 2025 NFL regular season (weeks 1–18).  
 **Approximate size:** The final cleaned dataset (`data/df_final.csv`) has 7,572 rows and 81 columns covering 685 players (QB, RB, WR, TE, K) and all 18 regular-season weeks. It is about 2.5 MB on disk and 5.9 MB in memory. The underlying game log CSV is about 1.6 MB.  
-**Unit of observation:** Each row represents one regular-season game played by one player during the 2025 season (one player-game).  
-**Explain why the source is appropriate for the research questions and what important information it does not contain.**  
-Historical game data: This is appropriate for the research question because it looks at the underlying historical data of each player and how they have played in the past. We need this data to answer what score they might get in the next game. This information does not contain who they will play in the next game or how good the next game's team is.  
-Current Standings: This is appropriate for the research question because it looks at the current ranks of different teams. This will help us answer how difficult the next game will be for our player. If the opponent's defense rank is high, then our result will be impacted. This source does not contain the future standings, and it gives end-of-season totals rather than a team's rank at the time of each game.  
-Next game schedule: This is appropriate for the research question because it tells us who our player will be against for the next game. We need to analyse the next opponent, for which we need to actually know who the next opponent is. This source will give us this information. This source does not contain any other information except for just the schedule, so we will use our other data sources to cover the needed information.  
-Historical fantasy data: This is appropriate for the research question because it gives the actual fantasy points each player scored each week, which is the outcome we want to predict. It also gives ESPN's projected points for that week, which we can use as a baseline to compare our model against. This source does not contain the underlying game stats, so we join it with Source #1. Some player-weeks have no projection (we fill most of these with the player's median projection; see Data Cleaning).  
-Game conditions: This is appropriate for the research question because weather, roof type and playing surface may affect how a player performs (for example, wind lowers passing and kicking output). This source does not contain player-level information, and temperature and wind are not recorded for games played in domes or under closed roofs (we fill these in during cleaning).  
+**Unit of observation:** One row is one player's game in the 2025 regular season (a player-game).  
+**Why each source fits the research question, and what it is missing:**  
+- Historical game data: Shows how each player has performed in past games, which is the main input for predicting their next score. It does not say who the player faces next or how strong that opponent is.  
+- Current standings: Gives team ranks, which helps show how hard a player's next matchup will be. It only gives end-of-season totals, not a team's rank at the time of each game.  
+- Next game schedule: Tells us who each player plays next. It contains nothing beyond the schedule, so the other sources fill in the rest.  
+- Historical fantasy data: Gives the actual fantasy points each player scored each week (what we want to predict) and ESPN's projection for that week (the baseline we compare against). It does not include game stats, so we join it with Source #1. Some player-weeks have no projection; we fill most of these with the player's median projection (see Data Cleaning).  
+- Game conditions: Weather, roof type and playing surface can affect performance (for example, wind lowers passing and kicking output). It has no player-level data, and temperature and wind are not recorded for dome or closed-roof games, so we fill these in during cleaning.  
 **Describe the acquisition method:** API (Sources #1–#4 through `requests` in `src/data_extract.py` and `src/import_hist.py`; Source #5 through the `nflreadpy` package)  
 
 ## Exploratory Data Analysis
@@ -50,7 +50,7 @@ Scoring differs a lot by position, so position should be a model feature or mode
 
 <img src="static/assets/img/avg_med_fantasy_pts.png" alt="plot" style="display: block; width: 80%; margin: 1rem auto;">
 
- The weekly mean stays between about 5.8 (week 18) and 7.1 (week 5), and the median between 3.3 and 4.6. There is no clear upward or downward trend. The number of rows per week changes (362 to 447) because of bye weeks and player participation.
+The weekly mean stays between about 5.8 (week 18) and 7.1 (week 5), and the median between 3.3 and 4.6. There is no clear upward or downward trend. The number of rows per week changes (362 to 447) because of bye weeks and player participation.
 
 **ESPN projections as a baseline**:
 
@@ -79,7 +79,7 @@ Across the 7,542 rows with a projection, projected and actual points have a corr
   </div>
 </div>
 
-Projection errors are centered close to 0 for every position, so ESPN has little overall bias. QBs have the largest errors and the most boom and bust weeks, but they also score the most points, so a fixed 5-point threshold makes their rates look larger than they are relative to their scoring.
+Projection errors are centered near 0 for every position, so ESPN is not consistently too high or too low. QBs have the largest errors and the most boom and bust weeks, but they also score the most points, so a fixed 5-point cutoff makes their rates look higher than they really are.
 
 **Home vs. away**:
 

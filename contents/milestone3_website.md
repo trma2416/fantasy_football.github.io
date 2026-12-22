@@ -2,37 +2,37 @@
 
 ## Modeling question
 
-**Can a machine-learning model predict a player's next fantasy football score more accurately than ESPN, and does training separate models for groups of positions outperform one global model?** Our broader goal is to help fantasy managers make more informed weekly start/sit decisions.
+**Can a machine learning model predict a player's next fantasy score more accurately than ESPN, and do separate models for groups of positions beat one model for everyone?** Our broader goal is to help fantasy managers make better weekly start/sit decisions.
 
-We predict **fantasy points in the player's next game played**, not necessarily the next calendar week. A game's feature row uses information from the player's prior game and context associated with the game being predicted.
+We predict **fantasy points in the player's next game played**, which is not always the next calendar week. Each row uses stats from the player's previous games plus information about the upcoming game.
 
 ## Methods and rationale
 
-We evaluated three approaches:
+We compared three approaches:
 
 | Approach | Model and inputs | Why compare it? |
 |---|---|---|
-| **ESPN** | Published projected fantasy points | A practical benchmark fantasy managers already use |
-| **Global XGBoost** | One boosted-tree regressor for QB, RB, WR, TE and K; **97 features** | Tests whether players benefit from one shared model with richer historical patterns |
-| **Position-grouped XGBoost** | Three saved regressors: **RB (29 features)**, **QB + TE (40)**, **WR + K (47)** | Tests whether focusing on related positions improves predictions |
+| **ESPN** | ESPN's published fantasy point projections | The benchmark fantasy managers already use |
+| **Global XGBoost** | One model for all positions (QB, RB, WR, TE, K); **97 features** | Tests whether one shared model works best |
+| **Position-grouped XGBoost** | Three models: **RB**, **QB + TE** and **WR + K**, each using the same 97 features but trained only on its own positions | Tests whether focusing on similar positions helps |
 
-The three position groups were informed by exploratory multiple linear regression (MLR) and hierarchical clustering of five positions using similarities in their standardized game-context coefficients. These clusters are exploratory: the MLR relationships were weak, and the WR + K grouping has limited football intuition.
+We chose the position groups by fitting a linear regression (MLR) for each position and grouping positions whose game-context coefficients looked alike. These groups are only a rough guide: the regressions explained very little (R² ≤ 0.04), and the WR + K pairing does not make much football sense.
 
-XGBoost was chosen for its ability to work with mixed numerical and categorical features, missing values, and nonlinear relationships. The global model includes season-to-date and career averages plus recent three-game averages. The grouped models primarily use position-specific recent box-score statistics and next-game context. **Because the feature sets differ, this evaluation compares two existing modeling pipelines; it does not isolate clustering as the only cause of performance differences.**
+We used XGBoost because it handles a mix of numeric and categorical features, missing values, and nonlinear relationships. The features include season-to-date, career, and last-three-game averages, recent box score stats, and next-game context such as opponent, location, and weather.
 
 ## Evaluation design
 
-We preserved chronological order instead of randomly splitting player-games:
+We kept games in time order instead of splitting them randomly:
 
 | Partition | Seasons / weeks | Use |
 |---|---|---|
-| Training | 2024 and 2025 weeks 1–9 | Fit XGBoost models |
-| Validation | 2025 weeks 10–18 | Tune settings and stop boosting |
-| Testing | 2026, predicting weeks 2–9 | Evaluate saved models on later games |
+| Training | 2024 and 2025 weeks 1–9 | Fit the models |
+| Validation | 2025 weeks 10–18 | Tune settings and early stopping |
+| Testing | 2026, predicting weeks 2–10 | Evaluate the final models on new games |
 
-Using `analysis.ipynb`, we matched predictions on **player ID and predicted week** and verified that both model pipelines agreed on actual fantasy points. The final comparison includes **3,163 player-games from 562 players**: WR 1,151; TE 750; RB 740; QB 286; K 236. All three approaches were scored on the **same observations**, and no models were retrained for the analysis.
+After choosing settings, the global model was retrained on the training and validation data combined. In `analysis.ipynb`, we matched predictions on **player ID and predicted week**, kept only games with an ESPN projection, and checked that both pipelines had the same actual scores. The final comparison has **3,028 player-games from 482 players** (WR 1,069; RB 720; TE 701; QB 304; K 234), and all three approaches were scored on the **same games**.
 
-We report **MAE** (average absolute error in fantasy points; primary metric), **RMSE** (more sensitive to large errors), and **R²** (variance explained). Lower MAE and RMSE and higher R² are better.
+We report **MAE** (average miss in fantasy points; our main metric), **RMSE** (punishes big misses more), and **R²** (how much of the variation in scores is explained). Lower MAE and RMSE and higher R² are better.
 
 ## Key results
 
@@ -42,30 +42,28 @@ We report **MAE** (average absolute error in fantasy points; primary metric), **
 | Global XGBoost | 3,028 | 4.385 | 6.033 | 0.439 |
 | Combined position-grouped XGBoost | 3,028 | 4.640 | 6.250 | 0.397 |
 
-
-
 <img src="static/assets/img/milestone3_model_comparison.png" alt="MAE comparison of ESPN, Global XGBoost, and Clustered XGBoost" style="display: block; width: 85%; margin: 1rem auto;">
 
-*Figure: Mean absolute error on the same 3,163 matched 2026 player-games. Lower is better.*
+*Figure: Mean absolute error on the same 3,028 matched 2026 player-games. Lower is better.*
 
-**ESPN is the strongest predictor in this test.** Its MAE is 0.508 fantasy points lower than Global XGBoost. Among our learned models, **Global XGBoost is better**: its MAE is 0.247 points lower than the combined grouped approach, about a **5.3% reduction relative to the grouped MAE**.
+**ESPN is the most accurate predictor.** Its MAE is 0.359 points lower than Global XGBoost. Of our models, **Global XGBoost is better**: its MAE is 0.255 points lower than the grouped models, about **5.5% lower**. A bootstrap test over players shows both gaps are reliable (neither 95% confidence interval includes zero).
 
-A player-game head-to-head comparison also favors ESPN: Global XGBoost was closer than ESPN on **1,265 of 3,163 games (40.0%)**; grouped XGBoost was closer on **1,206 (38.1%)**. The global model achieved a lower weekly MAE than the grouped models in every evaluated 2026 week, according to the saved analysis.
+ESPN also wins head-to-head: Global XGBoost was closer than ESPN on **1,269 of 3,028 games (41.9%)**, and the grouped models on **1,207 (39.9%)**. ESPN had the lowest MAE in every test week and at every position except kicker, and the global model beat the grouped models in every week.
 
 ## Interpretation and examples
 
-The global model's richer historical features may help smooth noisy week-to-week production. The grouped models instead rely more heavily on one game's usage statistics. Feature-importance results from the saved notebooks also show that **player identity** is highly influential in all four models; the global model additionally relies heavily on season and career scoring averages. These are explanations of model behavior, **not evidence of causation**.
+The global model mostly relies on **who the player is** and their past fantasy point averages. Opponent and game location are the only game-context features in its top 15. This explains what the model uses, **not what causes scoring**.
 
-The models often predict near a player's typical score and struggle with unusually high or low performances. For example, Jahmyr Gibbs scored **41.4** points in 2026 Week 3, while Global XGBoost predicted about **18.3**. However, individual examples are illustrative rather than a basis for ranking models; the matched test set supports the overall conclusion.
+The models tend to predict close to a player's usual score and miss very high or very low games. For example, Jahmyr Gibbs scored **41.4**, **37.7** and **44.2** points in weeks 3, 5 and 10, while both models predicted only about 17–22 points every week. Single examples like this show the pattern but do not decide which model is better.
 
-**Model choice:** Among the trained models, we favor **Global XGBoost** because it performs better overall and requires only one model and one input pipeline. Nevertheless, **neither learned approach beats ESPN**, so it would be premature to recommend either as a replacement for ESPN's projections in real start/sit decisions.
+**Model choice:** We prefer **Global XGBoost** over the grouped models because it is more accurate and only needs one model and one pipeline. However, **neither of our models beats ESPN**, so we would not recommend replacing ESPN's projections with them for real start/sit decisions.
 
 ## Limitations and next steps
 
-- **Not a controlled clustering experiment:** The global and grouped models differ in historical features and early-stopping settings. To determine whether clustering alone helps, train each approach with comparable features and tuning.
-- **Potential information leakage:** The grouped models use season-level defensive ranking features that incorporate later games. Both pipelines also use recorded game-day weather rather than necessarily available pregame forecasts. These inputs need to be rebuilt or removed for a deployable pregame system.
-- **Availability is not modeled:** The target jumps to a player's next appearance, excluding inactive or missed games. The evaluation therefore does not assess the risk of starting a player who will not play.
-- **Limited generalization and uncertainty:** The results cover one 2026 test period, with no confidence intervals, new-player evaluation, or start/sit ranking metric. Future work should evaluate ranking accuracy and use a player-level paired bootstrap for uncertainty.
-- **Model-version consistency:** The source report notes a mismatch between the global model used in `analysis.ipynb` (450 boosting rounds, MAE 4.376) and another committed model version (411 rounds, reported MAE 4.410). These website results reproduce the **450-round analysis version** and should be rerun after the team selects one final model artifact.
+- **One test window:** Results come from 2026 weeks 2–10 with one random seed and one set of settings. The bootstrap covers variation across players, not from retraining.
+- **Pregame information:** Some features, such as recorded game-day weather, may not be known before kickoff. These should be checked or replaced (for example, with forecasts) before using the model for real decisions.
+- **Missed games are not counted:** The target is the player's next appearance, so injured or inactive weeks (where a manager would get 0 points) are left out.
+- **Only ESPN-projected players:** Players without an ESPN projection are not in the test set.
+- **Ranking not measured:** Start/sit is about ranking players within a position each week. Future work should measure ranking accuracy, not just point error.
 
-**Reproducibility:** See `analysis.ipynb`, `notebooks/XGBOOST.ipynb`, `notebooks/XGBoost_cluster.ipynb`, and `notebooks/Modeling_data_prep.ipynb` for the saved-model evaluation, training and exploratory grouping methods.
+**Reproducibility:** See `analysis.ipynb`, `notebooks/XGBOOST.ipynb`, `notebooks/XGBoost_cluster.ipynb`, and `notebooks/Modeling_data_prep.ipynb` for the evaluation, training, and position-grouping steps.
