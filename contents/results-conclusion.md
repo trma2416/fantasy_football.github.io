@@ -15,7 +15,7 @@ All predictors below are scored on the same **3,488 games** from 2026 weeks 1–
 | XGBoost, original (points, with averages) | 4.340 | 5.893 | 0.365 (0.272 to 0.460) | 0.259 (0.146 to 0.374) |
 | XGBoost, points, no averages | 4.349 | 5.893 | 0.374 (0.279 to 0.476) | 0.259 (0.146 to 0.376) |
 
-Lower MAE and RMSE are better. MAE shows how far off a prediction usually is, and RMSE shows how badly a model misses the big games.
+MAE shows how far off a prediction usually is, and RMSE shows how badly a model misses the big games.
 
 ### Key Finding 1: ESPN Was the Most Accurate
 
