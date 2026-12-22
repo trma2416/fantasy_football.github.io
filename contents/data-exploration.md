@@ -1,94 +1,91 @@
 ## Data Provenance and Acquisition   
 **Source:**   
 API URLs:  
-1. Historical game data: [Historical](https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/{pid}/gamelog)  
-2. Current standings: [Current](https://site.api.espn.com/apis/v2/sports/football/nfl/standings) 
-3. Next game schedule: [Next Game](https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/{team_abbr_lower}/schedule)
-4. Historical fantasy data (actual and projected weekly fantasy points): [2025 Fantasy Player Data](https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/2025/segments/0/leaguedefaults/3?view=kona_player_info)
-5. Game conditions (stadium, roof, surface, weather): nflverse schedules, loaded with the `nflreadpy` Python package (`nfl.load_schedules(seasons=2025)`)
+1. Historical game data (per-game stat lines): [Game Logs](https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/{pid}/gamelog)  
+2. Weekly fantasy data (actual and ESPN projected fantasy points): [Fantasy Player Data](https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/{season}/segments/0/leaguedefaults/3?view=kona_player_info)  
+3. Next game schedule (opponent and home/away for the upcoming week): [Scoreboard](https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard)  
+4. Game conditions (stadium, roof, surface, weather): nflverse schedules, loaded with the `nflreadpy` Python package (`nfl.load_schedules(seasons=[2024, 2025, 2026])`)  
    
-**Date accessed:** 10/12/2026 (nflverse schedules: 10/15/2026). Results will change over time as new games are added.  
-**License/term:** No formal license. The ESPN endpoints (Sources #1–#4) are public but undocumented, and ESPN's Terms of Use apply. The nflverse schedule data (Source #5) is openly published by the nflverse project.  
-**Geographic and time coverage:** No geographic criteria. Covers the 2025 NFL regular season (weeks 1–18).  
-**Approximate size:** The final cleaned dataset (`data/df_final.csv`) has 7,572 rows and 81 columns covering 685 players (QB, RB, WR, TE, K) and all 18 regular-season weeks. It is about 2.5 MB on disk and 5.9 MB in memory. The underlying game log CSV is about 1.6 MB.  
-**Unit of observation:** One row is one player's game in the 2025 regular season (a player-game).  
+**Date accessed:** December 2026. Results will change over time as new 2026 games are added.  
+**License/term:** No formal license. The ESPN endpoints (Sources #1–#3) are public but undocumented, and ESPN's Terms of Use apply. The nflverse schedule data (Source #4) is openly published by the nflverse project.  
+**Geographic and time coverage:** No geographic criteria. Covers the 2024 and 2025 regular seasons (weeks 1–18) and the 2026 season through week 10.  
+**Approximate size:** The cleaned dataset (`data/df_final.csv`) has 20,854 rows covering 959 players (QB, RB, WR, TE, K).  
+**Unit of observation:** One row is one player's game (a player-game).  
 **Why each source fits the research question, and what it is missing:**  
-- Historical game data: Shows how each player has performed in past games, which is the main input for predicting their next score. It does not say who the player faces next or how strong that opponent is.  
-- Current standings: Gives team ranks, which helps show how hard a player's next matchup will be. It only gives end-of-season totals, not a team's rank at the time of each game.  
-- Next game schedule: Tells us who each player plays next. It contains nothing beyond the schedule, so the other sources fill in the rest.  
-- Historical fantasy data: Gives the actual fantasy points each player scored each week (what we want to predict) and ESPN's projection for that week (the baseline we compare against). It does not include game stats, so we join it with Source #1. Some player-weeks have no projection; we fill most of these with the player's median projection (see Data Cleaning).  
-- Game conditions: Weather, roof type and playing surface can affect performance (for example, wind lowers passing and kicking output). It has no player-level data, and temperature and wind are not recorded for dome or closed-roof games, so we fill these in during cleaning.  
-**Describe the acquisition method:** API (Sources #1–#4 through `requests` in `src/data_extract.py` and `src/import_hist.py`; Source #5 through the `nflreadpy` package)  
+- Historical game data: Shows how each player has performed in past games, which is the main input for predicting their next score. It does not say who the player faces next.  
+- Weekly fantasy data: Gives the actual fantasy points each player scored each week (what we want to predict) and ESPN's projection for that week (the baseline we compare against). It does not include game stats, so we join it with Source #1.  
+- Next game schedule: Tells us who each player plays next and whether it is a home or away game. It contains nothing beyond the schedule.  
+- Game conditions: Weather, roof type and playing surface can affect performance (for example, wind lowers passing and kicking output). It has no player-level data, and temperature and wind are not recorded for dome games.  
+**Describe the acquisition method:** API (Sources #1–#3 through `requests` in `src/Extract_stats.py` and `src/Extract_fantasy_points.py`, with at most 8 requests at a time; Source #4 through the `nflreadpy` package). The whole dataset can be rebuilt with `src/data_pipeline.py`.
+
+## Data Cleaning
+- Weekly fantasy points are matched to each game by player, season and week (a player plays at most one game per week).
+- Domes are set to 70 degrees with no wind, missing outdoor weather uses that city's average, and missing surfaces use the stadium's usual surface.
+- Missing fantasy points are filled with the player's season average so far, and missing ESPN projections with that week's actual points. Because of that second fill, the model comparison only uses games with a real ESPN projection.
+- Each team's passing and rushing defense is ranked using only earlier weeks, so no future information leaks into the features.
 
 ## Exploratory Data Analysis
-A summary of `notebooks/FINAL_EDA.ipynb`, which uses `data/df_final.csv`. Figures are saved in `figures/`.
+A summary of `notebooks/EDA.ipynb`, which uses `data/df_final.csv` (all three seasons).
 
-**Dataset overview:** 7,572 player-game rows for 685 players over 18 weeks: WR 2,806, RB 1,808, TE 1,739, QB 676 and K 543. There are no duplicate `player_id`/`season`/`week` keys and no fully duplicated rows. Stat columns that do not apply to a position are mostly missing (for example, passing stats are missing for about 91% of rows and kicking stats for about 93%). The defensive stat columns (tackles, stuffs, passes defended, interception returns) are missing for all but one row, so they are not useful for this project.
+**Fantasy points (target):** Scoring is right-skewed (skewness 1.47): many games score close to zero and a few score very high. Over a quarter of player-games (27.4%) score exactly 0.
 
-**Fantasy points (target):** No missing values. Mean 6.53, median 3.92, standard deviation 7.60, range −3.06 to 55.40, skewness 1.48. The distribution is right-skewed: 71.9% of rows are positive, 27.0% are exactly zero and 1.2% are negative.
+<img src="static/assets/img/eda_fantasy_score_categories_2025.png" alt="Fantasy score categories" style="display: block; width: 80%; margin: 1rem auto;">
 
-<img src="static/assets/img/Fantasy_score_categories.png" alt="plot" style="display: block; width: 80%; margin: 1rem auto;">
+**By position:** Zero scores are most common for TEs (42.7%) and WRs (30.1%), and only 2.8% of kicker games are zeros.
 
+<img src="static/assets/img/eda_fantasy_points_distribution_by_position_2025.png" alt="Fantasy points by position" style="display: block; width: 80%; margin: 1rem auto;">
 
-**By position**: Zero scores are most common for TEs (40.5%) and WRs (30.9%), and rare for kickers (3.1%) and QBs (4.1%).
+| Position | Games | Mean | Median | Std. dev. | Min | Max |
+| --- | --- | --- | --- | --- | --- | --- |
+| QB | 1,902 | 12.90 | 12.84 | 9.45 | −4.44 | 51.88 |
+| RB | 4,978 | 6.63 | 3.50 | 8.01 | −2.30 | 55.40 |
+| WR | 7,647 | 6.21 | 3.50 | 7.46 | −3.00 | 55.40 |
+| TE | 4,854 | 3.93 | 1.59 | 5.65 | −0.60 | 45.60 |
+| K | 1,473 | 8.26 | 8.00 | 4.76 | −2.00 | 26.00 |
 
-<img src="static/assets/img/dist_fantasy_pts_by_pos.png" alt="plot" style="display: block; width: 80%; margin: 1rem auto;">
-    
-    
-| Position | Rows | Mean | Median | Std. dev. |
-| --- | --- | --- | --- | --- |
-| QB | 676 | 13.11 | 13.11 | 9.48 |
-| K | 543 | 8.27 | 8.00 | 4.80 |
-| RB | 1,808 | 6.67 | 3.60 | 8.07 |
-| WR | 2,806 | 5.97 | 3.40 | 7.22 |
-| TE | 1,739 | 4.16 | 1.70 | 5.81 |
-    
-        
-Scoring differs a lot by position, so position should be a model feature or models should be built or evaluated per position.
+Scoring differs a lot by position, so position should be a model feature, or models should be built or evaluated per position.
 
-**Weekly trend**:
+**Weekly trend:**
 
-<img src="static/assets/img/avg_med_fantasy_pts.png" alt="plot" style="display: block; width: 80%; margin: 1rem auto;">
+<img src="static/assets/img/eda_weekly_avg_median_fantasy_points_2025.png" alt="Weekly average and median fantasy points" style="display: block; width: 80%; margin: 1rem auto;">
 
-The weekly mean stays between about 5.8 (week 18) and 7.1 (week 5), and the median between 3.3 and 4.6. There is no clear upward or downward trend. The number of rows per week changes (362 to 447) because of bye weeks and player participation.
+The weekly mean and median move around from week to week but show no clear upward or downward trend. The median stays below the mean every week, another sign of the right skew.
 
-**ESPN projections as a baseline**:
+**ESPN projections as a baseline:**
 
-<img src="static/assets/img/proj_vs_actual_fantasy_pts.png" alt="plot" style="display: block; width: 80%; margin: 1rem auto;">
+<img src="static/assets/img/eda_espn_projected_vs_actual_points_2025.png" alt="ESPN projected vs actual points" style="display: block; width: 80%; margin: 1rem auto;">
 
-Across the 7,542 rows with a projection, projected and actual points have a correlation of 0.709, a mean absolute error (MAE) of 3.70 points and a mean error (actual − projected) of −0.19. These numbers include the projections filled with `med_proj_pts`.
+Across all 20,854 games, ESPN's projections have a correlation of 0.717 with actual points, an MAE of 3.61 and an RMSE of 5.34. The mean signed error is −0.05, so ESPN is not consistently too high or too low. These numbers include games where a missing projection was filled with the actual score, which makes ESPN look somewhat better than it is.
 
-    
-| Position | ESPN MAE | Mean signed error (projected − actual) | Boom (≥5 above) | Near projection | Bust (≥5 below) |
-| --- | --- | --- | --- | --- | --- |
-| QB | 5.53 | 0.33 | 19.9% | 55.3% | 24.8% |
-| WR | 3.83 | 0.45 | 12.7% | 71.4% | 16.0% |
-| K | 3.82 | −0.34 | 16.9% | 70.5% | 12.5% |
-| RB | 3.67 | 0.18 | 12.7% | 72.3% | 15.1% |
-| TE | 2.79 | −0.13 | 11.0% | 82.1% | 6.9% |
+| Position | ESPN MAE | ESPN RMSE |
+| --- | --- | --- |
+| QB | 5.28 | 7.16 |
+| WR | 3.82 | 5.55 |
+| K | 3.73 | 4.74 |
+| RB | 3.57 | 5.38 |
+| TE | 2.61 | 4.17 |
 
-    
 <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 1rem 0;">
   <div style="flex: 1 1 300px;">
-    <img src="static/assets/img/dist_proj_err_by_pos.png" alt="Distribution of ESPN projection error by position" style="width: 100%;">
+    <img src="static/assets/img/eda_espn_projection_error_distribution_by_position_2025.png" alt="ESPN projection error by position" style="width: 100%;">
   </div>
   <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px;">
-    <img src="static/assets/img/proj_error_ESPN.png" alt="ESPN projection error" style="width: 100%;">
-    <img src="static/assets/img/dist_espn_proj_err.png" alt="Distribution of ESPN projection error" style="width: 100%;">
-    <img src="static/assets/img/boom_vs_bust.png" alt="Boom vs. bust rates by position" style="width: 100%;">
+    <img src="static/assets/img/eda_espn_mae_rmse_by_position_2025.png" alt="ESPN MAE and RMSE by position" style="width: 100%;">
+    <img src="static/assets/img/eda_espn_projection_error_distribution_2025.png" alt="ESPN projection error distribution" style="width: 100%;">
   </div>
 </div>
 
-Projection errors are centered near 0 for every position, so ESPN is not consistently too high or too low. QBs have the largest errors and the most boom and bust weeks, but they also score the most points, so a fixed 5-point cutoff makes their rates look higher than they really are.
+**Boom and bust:** A boom is a game that beats the projection by 5 or more points, and a bust is one that falls short by 5 or more. QBs have the most of both (21.5% boom, 21.2% bust), but they also score the most points, so a fixed 5-point cutoff makes their rates look higher. TEs stay closest to their projection (82.9% of games).
 
-**Home vs. away**:
+<img src="static/assets/img/eda_espn_boom_bust_rates_by_position_2025.png" alt="ESPN boom and bust rates by position" style="display: block; width: 80%; margin: 1rem auto;">
 
-<img src="static/assets/img/home_vs_away.png" alt="plot" style="display: block; width: 80%; margin: 1rem auto;">
+**Home vs. away:** Players score slightly more at home at every position, but the gap is small (0.1 to 0.3 points).
 
-3,904 home rows and 3,668 away rows. Home averages are slightly higher for K (8.60 vs 7.91), QB, RB and WR, and slightly lower for TE (4.13 vs 4.20). The distributions overlap heavily, so any home-field effect is small.
+<img src="static/assets/img/eda_home_vs_away_points_by_position_2025.png" alt="Home vs away points by position" style="display: block; width: 80%; margin: 1rem auto;">
 
 **Modeling implications:**
-- Use ESPN's projections as the baseline to beat, with time-ordered validation (train on earlier weeks, test on later weeks).
-- Include position as a feature or evaluate models separately by position.
-- Build features from earlier weeks only (lagged stats). Same-week stats, season-wide medians and end-of-season defense ranks would leak future information.
+- Use ESPN's projections as the baseline to beat, with time-ordered splits (train on earlier games, test on later ones).
+- Include position as a feature or test separate models by position.
+- Build features from earlier games only, so the model never sees future information.
+- Scoring is skewed with many low games, which may make a log-transformed target worth trying.
 - Home/away and game conditions are worth testing as features, but the EDA alone does not show that they improve predictions.

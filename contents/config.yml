@@ -34,7 +34,7 @@ sections:
     nav: DATA EXPLORATION
     title: DATA EXPLORATION
     icon: bi-background-fill
-  - id: milestone3_website
+  - id: Modeling_Eval
     nav: MODELING & EVALUATION
     title: MODELING & EVALUATION
   - id: results-conclusion
